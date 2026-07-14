@@ -1,0 +1,29 @@
+# Example citechunk source configuration.
+# Run:  citechunk ingest --config examples/sources.toml --out-dir ./out
+
+[[source]]
+title = "Example Docs"
+base_url = "https://example.com"
+id_prefix = "docs-"
+
+# Provide EITHER an explicit list of page URLs ...
+# urls = ["https://example.com/guide/a", "https://example.com/guide/b"]
+# ... OR a page whose links enumerate the content:
+sitemap_url = "https://example.com/sitemap"
+# Optional: only follow links inside <... id="content"> on the sitemap page,
+# so header/footer navigation is not ingested.
+link_container_id = "content"
+
+max_chunk_chars = 3200
+min_chunk_chars = 40
+
+# Drop chrome that repeats across pages. If a site prefixes every section with a
+# breadcrumb like "back <PageName> back ...", strip it before comparison so the
+# nav collapses to one key (leave empty to disable):
+boilerplate_page_threshold = 5
+# boilerplate_leading_prefix = "^(?:back\\b.*?\\bback\\b\\s*)"
+
+# Arbitrary fields stamped onto every record — this schema is yours to define.
+[source.metadata]
+source_type = "external_reference"
+authority_tier = 4
