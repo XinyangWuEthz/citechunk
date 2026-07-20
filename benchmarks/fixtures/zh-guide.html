@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>中文指南 — PhotonLab SDK</title>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/index.html">PhotonLab SDK</a>
+  <nav class="top-nav">
+    <a href="/index.html">Docs Home</a>
+    <a href="/installation.html">Installation</a>
+    <a href="/api-reference.html">API Reference</a>
+    <a href="/tutorial.html">Tutorial</a>
+    <a href="/zh-guide.html">中文指南</a>
+    <a href="https://github.example/photonlab/photonlab">GitHub</a>
+  </nav>
+</header>
+<nav class="sidebar">
+  <ul>
+    <li><a href="/index.html">Overview</a></li>
+    <li><a href="/installation.html">Installation</a></li>
+    <li><a href="/configuration.html">Configuration</a></li>
+    <li><a href="/api-reference.html">API Reference</a></li>
+    <li><a href="/tutorial.html">Tutorial</a></li>
+    <li><a href="/theory.html">Measurement Theory</a></li>
+    <li><a href="/sphinx-api.html">photonlab.io</a></li>
+    <li><a href="/zh-guide.html">中文指南</a></li>
+  </ul>
+</nav>
+<main>
+<article>
+<h1 id="zh-guide">中文指南</h1>
+<p>本指南面向中文用户，介绍 PhotonLab SDK 的安装、校准与数据采集流程。
+指南中的示例与英文教程一致，可以对照阅读。</p>
+
+<h2 id="kuaisu-rumen">快速入门</h2>
+<p>PhotonLab 是一个用于控制实验室光学仪器的 Python 工具包。
+安装完成后，运行自动检测即可发现总线上的全部仪器，
+返回的 rig 对象把每台仪器暴露为一个属性。
+在交互式环境中输入 rig.devices 可以查看已连接设备的型号与固件版本。</p>
+<p>如果检测不到任何设备，请确认当前用户对串口设备节点有读写权限，
+并检查 USB 线缆是否支持数据传输。</p>
+
+<h2 id="jiaozhun-jiguangqi">校准激光器</h2>
+<p>在每次实验开始之前，请先校准激光器的输出功率，以确保测量结果可以重复。
+校准过程会把设定功率与光功率计的读数进行比较，并把偏差写入校准表。
+校准表保存在配置目录中，下次连接同一台激光器时会自动加载。</p>
+<p>当环境温度变化超过五摄氏度时，建议重新校准；
+温度漂移是二极管激光器输出功率误差的主要来源。</p>
+
+<h2 id="shuju-caiji">数据采集</h2>
+<p>采样率可以在配置文件中通过 sample_rate 键设置，默认值为每秒四万八千次。
+采集函数返回的轨迹对象是不可变的，包含时间轴与全部元数据。
+平均窗口越大，信噪比越高，但单次测量耗时也越长。</p>
+<p>采集结束后，可以使用 photonlab.io 模块把轨迹写入 HDF5 文件；
+HDF5 格式能够完整保留元数据，便于长期归档与批量分析。</p>
+
+<h2 id="changjian-wenti">常见问题</h2>
+<p>问：为什么读取超时？答：默认超时时间为五秒，
+如果触发条件从未满足，read 调用会在超时后抛出异常。
+请检查触发沿设置是否与信号极性一致。</p>
+<p>问：能否离线开发？答：可以。设置 PHOTONLAB_OFFLINE
+之后，SDK 进入回放模式，所有硬件调用都由录制的轨迹代替。</p>
+
+<h2 id="lixian-huifang">离线回放</h2>
+<p>回放模式把归档文件当作虚拟仪器：构造 rig 对象时传入归档路径，
+之后每一次采集调用都会按照录制顺序返回历史轨迹，元数据保持原样。
+回放是逐位精确的，离线计算得到的流水线结果与在线计算完全一致，
+因此归档文件可以作为分析代码回归测试的基准数据。</p>
+<p>在持续集成环境中，建议把小型归档文件与代码一起提交，
+并在测试中断言流水线输出与预先录制的期望结果相等。
+这样即使没有任何硬件，仪器控制代码的大部分逻辑也能得到验证。</p>
+
+<h2 id="xingneng-jianyi">性能建议</h2>
+<p>采集吞吐量的瓶颈通常在 USB 总线而不是 Python 解释器。
+把多台仪器分配到不同的主机控制器可以避免总线带宽竞争；
+流式回调应当保持简短，重量级的处理应放入流水线阶段异步执行。
+平均窗口过大时，单次测量的等待时间会显著增加，
+请结合理论章节中的散粒噪声模型选择合适的折中。</p>
+<p>写入 HDF5 归档时使用追加模式可以避免重复打开文件的开销，
+写入器会按轨迹分组落盘，崩溃时最多丢失正在写入的一条轨迹。</p>
+
+<h2 id="cunchu-geshi">存储格式</h2>
+<p>HDF5 是推荐的归档格式：它完整保留时间轴、采样数据与全部元数据，
+并支持内存映射读取，打开数 GB 的归档文件几乎不需要等待。
+CSV 格式只保留两列数据，适合与电子表格软件交换，
+但校准快照等元数据会丢失，读取时会记录一条警告日志。</p>
+<p>归档文件采用先写临时文件再原子重命名的方式落盘，
+轮询目录的读取方永远不会看到写了一半的文件。</p>
+
+<h2 id="anzhuang-shuoming">安装说明</h2>
+<p>PhotonLab 支持 CPython 3.11 及更高版本，可以在 Linux、macOS
+与 Windows 上运行。核心包是纯 Python 实现，没有编译扩展；
+只有可选的 HDF5 附加组件带有编译依赖，其轮子文件是自包含的。
+在国内网络环境下，可以把 pip 的索引地址指向就近的镜像站点，
+安装过程与官方源完全一致，校验和也保持不变。</p>
+<p>安装完成后，请在连接仪器的情况下运行英文安装章节中的验证脚本，
+它会自动检测总线并逐行打印发现的每台设备的型号与固件版本。
+如果列表为空，请先确认串口设备节点的读写权限，
+再检查数据线是否支持数据传输而不仅仅是充电。</p>
+
+<h2 id="peizhi-wenjian">配置文件</h2>
+<p>配置读取顺序为：内置默认值、项目配置文件、环境变量，
+后者覆盖前者。项目配置文件名为 photonlab.toml，放在项目根目录。
+输出表中的相对路径相对于配置文件所在目录解析，
+而不是相对于当前工作目录，这样从任何位置启动脚本结果都一致。</p>
+<p>配置项可以按仪器序列号限定作用范围，序列号限定的值优先级最高。
+配置在加载时就会根据驱动能力表进行校验，
+探测器无法支持的采样率会在读取配置时被拒绝，
+而不是等到采集开始时才报错，这能显著缩短排查时间。</p>
+
+<h2 id="guzhang-paicha">故障排查</h2>
+<p>串口权限被拒绝时，请把测量用户加入 dialout 用户组，
+或者按照英文章节中的示例安装按厂商标识匹配的 udev 规则。
+规则安装后重新加载 udev 并重新插拔仪器即可，无需重启系统。</p>
+<p>读取超时通常意味着触发条件从未满足：请检查触发沿的设置
+是否与信号极性一致，并确认激光器快门确实处于打开状态。
+传输错误会在内部自动重试一次，每次重试都会以警告级别记录失败帧，
+线缆接触不良的问题会先出现在日志里，而不是直接丢失一次测量。</p>
+<p>如果问题仍然无法定位，请把日志级别设为 DEBUG 重新运行，
+并在问题报告中附上扫描日志与验证脚本打印的固件版本号，
+这能让维护者在不接触硬件的情况下重现大多数连接问题。</p>
+</article>
+</main>
+<footer class="site-footer">
+  <p>© 2026 PhotonLab Instruments · <a href="/terms.html">Terms</a> ·
+    <a href="/privacy.html">Privacy</a></p>
+  <p>Built with DocForge 3 · <a href="/sitemap.html">Sitemap</a></p>
+</footer>
+</body>
+</html>

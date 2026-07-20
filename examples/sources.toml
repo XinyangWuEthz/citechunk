@@ -16,6 +16,15 @@ link_container_id = "content"
 
 max_chunk_chars = 3200
 min_chunk_chars = 40
+# overlap = 200            # chars of sentence-tail overlap between split chunks
+# short_policy = "merge"   # sections below min_chunk_chars: "merge" into the
+#                          # previous chunk, "drop" them, or "keep" standalone
+
+# Fetching etiquette and caching:
+# delay = 0.5              # seconds to sleep between consecutive page fetches
+# retries = 2              # extra attempts on transient failures (5xx/429/network)
+# respect_robots = true    # skip URLs disallowed by the site's robots.txt
+# cache_dir = ".cc-cache"  # cache fetched HTML here (keyed by URL hash)
 
 # Drop chrome that repeats across pages. If a site prefixes every section with a
 # breadcrumb like "back <PageName> back ...", strip it before comparison so the

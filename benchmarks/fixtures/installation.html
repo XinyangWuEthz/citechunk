@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Installation — PhotonLab SDK</title>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/index.html">PhotonLab SDK</a>
+  <nav class="top-nav">
+    <a href="/index.html">Docs Home</a>
+    <a href="/installation.html">Installation</a>
+    <a href="/api-reference.html">API Reference</a>
+    <a href="/tutorial.html">Tutorial</a>
+    <a href="/zh-guide.html">中文指南</a>
+    <a href="https://github.example/photonlab/photonlab">GitHub</a>
+  </nav>
+</header>
+<nav class="sidebar">
+  <ul>
+    <li><a href="/index.html">Overview</a></li>
+    <li><a href="/installation.html">Installation</a></li>
+    <li><a href="/configuration.html">Configuration</a></li>
+    <li><a href="/api-reference.html">API Reference</a></li>
+    <li><a href="/tutorial.html">Tutorial</a></li>
+    <li><a href="/theory.html">Measurement Theory</a></li>
+    <li><a href="/sphinx-api.html">photonlab.io</a></li>
+    <li><a href="/zh-guide.html">中文指南</a></li>
+  </ul>
+</nav>
+<main>
+<article>
+<h1 id="installation">Installation</h1>
+<p>PhotonLab supports CPython 3.11 and newer on Linux, macOS, and Windows.
+The core package has no compiled extensions; optional extras pull in the
+HDF5 stack for archival storage.</p>
+
+<h2 id="requirements">Requirements</h2>
+<p>Before installing, make sure the machine that talks to the instruments
+meets the following requirements.</p>
+<ul>
+  <li>Python 3.11 or newer</li>
+  <li>libusb 1.0 for USB-attached instruments on Linux</li>
+  <li>Read and write access to the serial device nodes</li>
+  <li>About 40 MB of disk space for cached firmware images</li>
+</ul>
+
+<h2 id="install-from-pypi">Install from PyPI</h2>
+<p>Releases are published to PyPI as universal wheels. The second command
+adds the optional HDF5 archive support.</p>
+<pre>
+pip install photonlab
+pip install "photonlab[hdf5]"
+</pre>
+<p>Wheels are signed, and hashes are listed in the release notes so that
+locked environments can pin them.</p>
+
+<h2 id="install-from-source">Install from Source</h2>
+<p>To try unreleased fixes, clone the repository and install it in editable
+mode with the development extras.</p>
+<pre>
+git clone https://github.example/photonlab/photonlab.git
+cd photonlab
+python -m pip install --editable ".[dev]"
+python -m pytest -q
+</pre>
+
+<h3 id="editable-installs">Editable installs</h3>
+<p>An editable install leaves the working tree importable in place, which is
+the recommended setup while writing custom drivers. Re-running the test
+suite after every pull catches driver protocol drift early.</p>
+
+<h2 id="verify-the-install">Verifying the install</h2>
+<p>Run the snippet below with an instrument connected. It autodetects the
+rig and prints one line per discovered device.</p>
+<pre>
+python - &lt;&lt;'PY'
+import photonlab
+
+rig = photonlab.Rig.autodetect()
+for device in rig.devices:
+    print(device.model, device.firmware)
+PY
+</pre>
+<p>If the device list is empty, check the udev rules described in the
+configuration chapter and re-plug the instrument.</p>
+
+<h2 id="conda">Installing with conda</h2>
+<p>PhotonLab is not packaged on conda channels, but it installs cleanly
+into a conda environment with pip. Create the environment with the Python
+version pinned, then let pip resolve the wheel.</p>
+<pre>
+conda create --name photonlab python=3.12
+conda activate photonlab
+python -m pip install "photonlab[hdf5]"
+</pre>
+<p>Mixing conda and pip is safe here because the core package is pure
+Python; only the optional HDF5 extra carries compiled dependencies, and its
+wheels are self-contained.</p>
+
+<h2 id="containers">Container images</h2>
+<p>A minimal container image is published for headless lab controllers. USB
+instruments must be passed through explicitly, and the container needs the
+host udev database mounted read-only for autodetection to name devices.</p>
+<pre>
+docker run --rm --device=/dev/bus/usb \
+  --volume /run/udev:/run/udev:ro \
+  ghcr.example/photonlab/photonlab:latest \
+  photonlab-scan --list
+</pre>
+<p>The image runs as an unprivileged user. Granting the whole USB bus is
+still a broad permission, so production deployments should list individual
+device paths instead of the bus root.</p>
+
+<h2 id="troubleshooting-install">Troubleshooting</h2>
+
+<h3 id="serial-permissions">Permission denied on serial ports</h3>
+<p>On Linux the serial nodes usually belong to the dialout group. Either
+add the measurement user to that group or install a udev rule that tags
+PhotonLab hardware by vendor id.</p>
+<pre>
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2fab", MODE="0660", GROUP="lab"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="2fab", MODE="0660", GROUP="lab"
+</pre>
+<p>After installing the rule, reload udev and re-plug the instrument. A
+reboot is never required; if the node permissions still look wrong, the
+rule file most likely has a typo in the vendor id.</p>
+
+<h3 id="wheel-failures">Wheel build failures</h3>
+<p>A source build is attempted only when no wheel matches the platform,
+which normally means the Python version is newer than the release. Check
+the supported versions table in the release notes; installing an older
+interpreter next to the system one is less fragile than building the HDF5
+stack from source on a lab machine.</p>
+
+<h2 id="upgrading">Upgrading</h2>
+<p>Upgrades within a major version are drop-in. Read the changelog entry
+for driver protocol notes before upgrading a machine that is wired to
+instruments, and re-run the verification snippet afterwards so that any
+firmware mismatch is caught before the next scheduled run.</p>
+<pre>
+python -m pip install --upgrade photonlab
+photonlab-scan --list
+</pre>
+</article>
+</main>
+<footer class="site-footer">
+  <p>© 2026 PhotonLab Instruments · <a href="/terms.html">Terms</a> ·
+    <a href="/privacy.html">Privacy</a></p>
+  <p>Built with DocForge 3 · <a href="/sitemap.html">Sitemap</a></p>
+</footer>
+</body>
+</html>

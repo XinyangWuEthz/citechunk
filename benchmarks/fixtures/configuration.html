@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Configuration — PhotonLab SDK</title>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/index.html">PhotonLab SDK</a>
+  <nav class="top-nav">
+    <a href="/index.html">Docs Home</a>
+    <a href="/installation.html">Installation</a>
+    <a href="/api-reference.html">API Reference</a>
+    <a href="/tutorial.html">Tutorial</a>
+    <a href="/zh-guide.html">中文指南</a>
+    <a href="https://github.example/photonlab/photonlab">GitHub</a>
+  </nav>
+</header>
+<nav class="sidebar">
+  <ul>
+    <li><a href="/index.html">Overview</a></li>
+    <li><a href="/installation.html">Installation</a></li>
+    <li><a href="/configuration.html">Configuration</a></li>
+    <li><a href="/api-reference.html">API Reference</a></li>
+    <li><a href="/tutorial.html">Tutorial</a></li>
+    <li><a href="/theory.html">Measurement Theory</a></li>
+    <li><a href="/sphinx-api.html">photonlab.io</a></li>
+    <li><a href="/zh-guide.html">中文指南</a></li>
+  </ul>
+</nav>
+<main>
+<article>
+<h1 id="configuration">Configuration</h1>
+<p>PhotonLab is configured from three sources, in increasing precedence:
+built-in defaults, the project config file, and environment variables.</p>
+
+<h2 id="option-reference">Option reference</h2>
+<p>All options recognised by the acquisition layer are listed below.</p>
+<table>
+  <tr><th>Option</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  <tr><td>sample_rate</td><td>int</td><td>48000</td>
+    <td>Acquisition sample rate in hertz</td></tr>
+  <tr><td>average_window</td><td>int</td><td>16</td>
+    <td>Traces averaged per returned trace</td></tr>
+  <tr><td>baseline_correction</td><td>bool</td><td>true</td>
+    <td>Subtract the dark-frame baseline</td></tr>
+  <tr><td>trigger_edge</td><td>str</td><td>rising</td>
+    <td>Edge that starts an acquisition</td></tr>
+</table>
+
+<h2 id="environment-variables">Environment variables</h2>
+<p>Environment variables override every other source and are read once at
+import time.</p>
+<table>
+  <tr><th>Variable</th><th>Effect</th></tr>
+  <tr><td>PHOTONLAB_CACHE_DIR</td>
+    <td>Overrides the directory where downloaded firmware images are
+      cached</td></tr>
+  <tr><td>PHOTONLAB_LOG_LEVEL</td>
+    <td>Sets the SDK log level, for example DEBUG or WARNING</td></tr>
+  <tr><td>PHOTONLAB_OFFLINE</td>
+    <td>Disables all hardware access, replay mode only</td></tr>
+</table>
+
+<h2 id="config-file">The config file</h2>
+<p>PhotonLab reads photonlab.toml from the project root. In that file, the
+sample_rate key sets the acquisition sample rate in hertz, and the output
+table controls where finished runs are written.</p>
+<pre>
+[acquisition]
+sample_rate = 48000
+average_window = 16
+trigger_edge = "rising"
+
+[output]
+directory = "~/photonlab-runs"
+format = "hdf5"
+</pre>
+<p>Relative paths in the output table are resolved against the directory
+that contains the config file, not the current working directory.</p>
+
+<h2 id="per-instrument-overrides">Per-instrument overrides</h2>
+<p>Options can be scoped to a single instrument by serial number. Scoped
+values win over unscoped ones, which is how a rig with two detectors can
+run them at different sample rates from one config file.</p>
+<table>
+  <tr><th>Key pattern</th><th>Applies to</th><th>Notes</th></tr>
+  <tr><td>[instrument."PD2-1042"]</td><td>One unit by serial</td>
+    <td>Highest precedence within the file</td></tr>
+  <tr><td>[instrument.pd2]</td><td>All units of a model</td>
+    <td>Model names are lowercase driver ids</td></tr>
+  <tr><td>[acquisition]</td><td>Everything</td>
+    <td>File-wide defaults</td></tr>
+</table>
+<p>Overrides are validated at load time against the driver capability
+table, so a sample rate that a given detector cannot honour is rejected
+when the config is read, not when the acquisition starts.</p>
+
+<h2 id="profiles">Profiles</h2>
+<p>A profile is a named group of overrides that can be switched at run
+time. Typical labs keep a daytime profile with short traces for alignment
+work and a night profile with long averaged acquisitions.</p>
+<pre>
+[profile.day]
+average_window = 4
+
+[profile.night]
+average_window = 64
+sample_rate = 96000
+</pre>
+<p>The active profile is chosen with the profile keyword of the rig
+constructor or the PHOTONLAB_PROFILE environment variable; the variable
+wins when both are given, matching the general precedence rule.</p>
+
+<h2 id="logging-config">Logging</h2>
+<p>The SDK logs through the standard logging module under the photonlab
+namespace. Nothing is configured by default: a script that never touches
+logging sees only warnings and errors on stderr, while an application can
+route the namespace anywhere its own handlers go.</p>
+<p>Frame-level transport logging is separate under photonlab.transport and
+is rate-limited to one hundred frames per second so a chatty instrument
+cannot fill a disk overnight. The limit is a config option rather than an
+environment variable because it participates in profiles.</p>
+</article>
+</main>
+<footer class="site-footer">
+  <p>© 2026 PhotonLab Instruments · <a href="/terms.html">Terms</a> ·
+    <a href="/privacy.html">Privacy</a></p>
+  <p>Built with DocForge 3 · <a href="/sitemap.html">Sitemap</a></p>
+</footer>
+</body>
+</html>
