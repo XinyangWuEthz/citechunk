@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Measurement Theory — PhotonLab SDK</title>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/index.html">PhotonLab SDK</a>
+  <nav class="top-nav">
+    <a href="/index.html">Docs Home</a>
+    <a href="/installation.html">Installation</a>
+    <a href="/api-reference.html">API Reference</a>
+    <a href="/tutorial.html">Tutorial</a>
+    <a href="/zh-guide.html">中文指南</a>
+    <a href="https://github.example/photonlab/photonlab">GitHub</a>
+  </nav>
+</header>
+<nav class="sidebar">
+  <ul>
+    <li><a href="/index.html">Overview</a></li>
+    <li><a href="/installation.html">Installation</a></li>
+    <li><a href="/configuration.html">Configuration</a></li>
+    <li><a href="/api-reference.html">API Reference</a></li>
+    <li><a href="/tutorial.html">Tutorial</a></li>
+    <li><a href="/theory.html">Measurement Theory</a></li>
+    <li><a href="/sphinx-api.html">photonlab.io</a></li>
+    <li><a href="/zh-guide.html">中文指南</a></li>
+  </ul>
+</nav>
+<main>
+<article>
+<h1 id="measurement-theory">Measurement Theory</h1>
+<p>This chapter explains the statistical model behind the averaging and
+baseline stages, so that the numbers reported by the pipeline can be traced
+back to physical assumptions.</p>
+
+<h2 id="noise-models">Noise models</h2>
+<p>The pipeline distinguishes three noise models: thermal, shot, and flicker.
+Thermal noise, often called Johnson noise, originates in the random motion of
+charge carriers inside every resistive element of the detection chain, and it
+is present even when no light reaches the photodiode at all. Its spectral
+density is flat across the bandwidth that PhotonLab instruments can resolve,
+which is why the dark-frame baseline recorded before an acquisition is a valid
+estimate of the thermal floor for the acquisition itself. The magnitude of the
+thermal contribution depends on the absolute temperature of the transimpedance
+amplifier and on the value of its feedback resistor, so a rig that has just
+been powered on will drift for roughly twenty minutes while the enclosure
+reaches equilibrium, and measurements taken during that warm-up window should
+be discarded or explicitly tagged. Shot noise has an entirely different
+origin: it reflects the quantised arrival of photons and of the photoelectrons
+they generate, and it therefore persists no matter how carefully the
+electronics are designed. Because photon arrivals are well described by
+Poisson statistics, the variance of the photocurrent equals the mean, which
+has the practical consequence that the signal-to-noise ratio of a shot-limited
+measurement improves only with the square root of the collected optical
+energy, never linearly. Doubling the laser power therefore buys less than
+doubling the integration time when the detector is far from saturation, and
+the acquisition planner in the SDK uses exactly this trade-off when it
+suggests a duration for a requested target uncertainty. Flicker noise, the
+third model, rises as one over frequency toward low frequencies and is the
+reason very long single acquisitions eventually stop improving: below a
+corner frequency that is characteristic of each individual photodiode and
+amplifier pair, the noise power keeps growing as the observation window
+lengthens, so averaging many short traces with baseline correction applied to
+each one outperforms one heroic long trace. The corner frequency for the
+PicoSense PD-2 is typically between two and eight hertz, and the calibration
+table shipped with each unit stores the measured value so the planner can
+choose trace durations that stay above it. The three models are not merely
+descriptive labels; each stage of the pipeline commits to one of them when
+propagating uncertainties. The averaging stage assumes uncorrelated samples,
+which is accurate when trace durations stay above the flicker corner, and it
+reports the standard error of the mean rather than the sample deviation, a
+distinction that matters whenever averaged traces are compared against a
+specification limit. The baseline stage assumes the thermal floor is
+stationary between the dark frame and the signal frame, an assumption that
+fails if the enclosure temperature is still slewing, which is why the stage
+attaches a warning flag to its output whenever the two frames were recorded
+more than sixty seconds apart. The Fourier stage assumes the window function
+has been chosen so that spectral leakage stays below the shot floor, and it
+refuses to run with a rectangular window on traces whose edges are not
+tapered, because the resulting sidelobes would masquerade as flicker noise
+and corrupt the corner-frequency estimate that later acquisitions depend on.
+When the models disagree with observation, the diagnostic report ranks the
+disagreement by likelihood: a flat excess points at an electromagnetic pickup
+loop, a slope matching one over frequency points at a warming amplifier, and
+narrow spectral spikes point at switching power supplies sharing the bench
+circuit, each of which has a dedicated troubleshooting entry in this manual.</p>
+
+<h2 id="shot-noise">Shot noise</h2>
+<p>For a shot-limited measurement, the noise amplitude grows with the square
+root of the optical power while the signal grows linearly, so the
+signal-to-noise ratio also improves as the square root. The planner exposes
+this as a simple rule: to halve the uncertainty, quadruple the integration
+time or the power, whichever the diode budget allows.</p>
+<p>Saturation breaks the rule. Above roughly eighty percent of full scale,
+the transimpedance stage compresses, the Poisson relation between mean and
+variance no longer holds, and reported uncertainties become optimistic.</p>
+</article>
+</main>
+<footer class="site-footer">
+  <p>© 2026 PhotonLab Instruments · <a href="/terms.html">Terms</a> ·
+    <a href="/privacy.html">Privacy</a></p>
+  <p>Built with DocForge 3 · <a href="/sitemap.html">Sitemap</a></p>
+</footer>
+</body>
+</html>

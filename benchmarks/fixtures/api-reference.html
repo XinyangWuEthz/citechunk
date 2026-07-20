@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>API Reference — PhotonLab SDK</title>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/index.html">PhotonLab SDK</a>
+  <nav class="top-nav">
+    <a href="/index.html">Docs Home</a>
+    <a href="/installation.html">Installation</a>
+    <a href="/api-reference.html">API Reference</a>
+    <a href="/tutorial.html">Tutorial</a>
+    <a href="/zh-guide.html">中文指南</a>
+    <a href="https://github.example/photonlab/photonlab">GitHub</a>
+  </nav>
+</header>
+<nav class="sidebar">
+  <ul>
+    <li><a href="/index.html">Overview</a></li>
+    <li><a href="/installation.html">Installation</a></li>
+    <li><a href="/configuration.html">Configuration</a></li>
+    <li><a href="/api-reference.html">API Reference</a></li>
+    <li><a href="/tutorial.html">Tutorial</a></li>
+    <li><a href="/theory.html">Measurement Theory</a></li>
+    <li><a href="/sphinx-api.html">photonlab.io</a></li>
+    <li><a href="/zh-guide.html">中文指南</a></li>
+  </ul>
+</nav>
+<main>
+<article>
+<h1 id="api-reference">API Reference</h1>
+<p>This chapter documents the two device classes that most scripts touch.
+All methods are synchronous wrappers over the asynchronous transport; an
+async variant of each method exists with an <code>a</code> prefix.</p>
+
+<h2 id="laser">photonlab.Laser</h2>
+<p>A <code>Laser</code> instance is obtained from the rig and never
+constructed directly. The table lists the public methods.</p>
+<table>
+  <tr><th>Method</th><th>Parameters</th><th>Description</th></tr>
+  <tr><td>set_power</td><td>milliwatts: float</td>
+    <td>Sets the optical output power</td></tr>
+  <tr><td>set_wavelength</td><td>nanometers: float</td>
+    <td>Tunes the emission wavelength</td></tr>
+  <tr><td>enable</td><td>—</td><td>Opens the shutter and arms the diode</td></tr>
+  <tr><td>disable</td><td>—</td><td>Closes the shutter</td></tr>
+</table>
+
+<h3 id="laser-set-power">Laser.set_power</h3>
+<p>The method accepts a float in milliwatts between 0.0 and 500.0 and
+raises <code>RangeError</code> outside the calibrated interval. Power
+changes ramp over 50 ms to protect the diode.</p>
+
+<h3 id="laser-interlocks">Interlocks</h3>
+<p>Hardware interlocks always win over software commands. When the
+interlock loop is open, <code>enable</code> raises
+<code>InterlockOpenError</code> and the shutter stays closed.</p>
+
+<h2 id="detector">photonlab.Detector</h2>
+<p>The detector API is trace-oriented: every call returns a complete,
+time-stamped trace object.</p>
+<table>
+  <tr><th>Method</th><th>Parameters</th><th>Description</th></tr>
+  <tr><td>acquire</td><td>duration: float</td>
+    <td>Records a single trace of the given duration</td></tr>
+  <tr><td>read</td><td>timeout: float</td>
+    <td>Blocks until a trace arrives or the timeout expires</td></tr>
+  <tr><td>stream</td><td>callback</td>
+    <td>Delivers traces continuously to a callback</td></tr>
+</table>
+<p>For <code>read</code>, the default timeout is 5.0 seconds; passing zero
+polls without blocking and returns None when no trace is pending.</p>
+
+<h3 id="detector-streaming">Streaming reads</h3>
+<p>The <code>stream</code> callback runs on a background thread. Keep it
+short: heavy processing belongs in a pipeline stage, not in the callback.</p>
+
+<h2 id="trace-class">photonlab.Trace</h2>
+<p>Trace objects are immutable value types. Every acquisition, reader, and
+pipeline stage produces one, and equality compares samples, time axis, and
+metadata together, which makes regression tests against recorded archives
+a one-line assertion.</p>
+<table>
+  <tr><th>Attribute</th><th>Type</th><th>Description</th></tr>
+  <tr><td>times</td><td>array of float</td>
+    <td>Time axis in seconds, starting at the trigger</td></tr>
+  <tr><td>samples</td><td>array of float</td>
+    <td>Detector signal in volts</td></tr>
+  <tr><td>metadata</td><td>mapping</td>
+    <td>Instrument settings frozen at acquisition time</td></tr>
+  <tr><td>mean, std</td><td>methods</td>
+    <td>Summary statistics over the full trace</td></tr>
+</table>
+
+<h3 id="trace-pipelines">Applying pipeline stages</h3>
+<p>Stages are callables from trace to trace. Composing them with the
+pipe method keeps the intermediate traces alive, so any step of a
+processing chain can be inspected after the fact. Because traces are
+immutable, re-running a stage with different parameters never corrupts the
+original acquisition.</p>
+
+<h3 id="trace-slicing">Slicing</h3>
+<p>Slicing by time returns a new trace whose metadata records the slice
+bounds. Slices share sample storage with the parent, so cutting a long
+trace into analysis windows is free until a stage actually modifies the
+samples.</p>
+
+<h2 id="exceptions">Exceptions</h2>
+<p>All SDK exceptions derive from <code>PhotonLabError</code>, so a single
+except clause at the top of a measurement script is enough to guarantee
+the shutter is closed on the way out.</p>
+<table>
+  <tr><th>Exception</th><th>Raised when</th></tr>
+  <tr><td>RangeError</td>
+    <td>A set-point falls outside the calibration table</td></tr>
+  <tr><td>InterlockOpenError</td>
+    <td>enable is called while the interlock loop is open</td></tr>
+  <tr><td>TimeoutExpired</td>
+    <td>A read or acquire exceeds its timeout</td></tr>
+  <tr><td>TransportError</td>
+    <td>The USB or serial link fails mid-command</td></tr>
+</table>
+<p>Transport errors are retried once internally before they propagate;
+every retry is logged at WARNING with the frame that failed, so flaky
+cables show up in logs long before they cause a lost run.</p>
+</article>
+</main>
+<footer class="site-footer">
+  <p>© 2026 PhotonLab Instruments · <a href="/terms.html">Terms</a> ·
+    <a href="/privacy.html">Privacy</a></p>
+  <p>Built with DocForge 3 · <a href="/sitemap.html">Sitemap</a></p>
+</footer>
+</body>
+</html>

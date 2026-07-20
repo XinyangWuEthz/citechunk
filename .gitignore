@@ -15,7 +15,8 @@ venv/
 .coverage
 htmlcov/
 
-# Editors / OS
+# Editors / OS / agents
+.claude/
 .DS_Store
 .idea/
 .vscode/

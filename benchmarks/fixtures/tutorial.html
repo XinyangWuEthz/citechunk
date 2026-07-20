@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tutorial — PhotonLab SDK</title>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/index.html">PhotonLab SDK</a>
+  <nav class="top-nav">
+    <a href="/index.html">Docs Home</a>
+    <a href="/installation.html">Installation</a>
+    <a href="/api-reference.html">API Reference</a>
+    <a href="/tutorial.html">Tutorial</a>
+    <a href="/zh-guide.html">中文指南</a>
+    <a href="https://github.example/photonlab/photonlab">GitHub</a>
+  </nav>
+</header>
+<nav class="sidebar">
+  <ul>
+    <li><a href="/index.html">Overview</a></li>
+    <li><a href="/installation.html">Installation</a></li>
+    <li><a href="/configuration.html">Configuration</a></li>
+    <li><a href="/api-reference.html">API Reference</a></li>
+    <li><a href="/tutorial.html">Tutorial</a></li>
+    <li><a href="/theory.html">Measurement Theory</a></li>
+    <li><a href="/sphinx-api.html">photonlab.io</a></li>
+    <li><a href="/zh-guide.html">中文指南</a></li>
+  </ul>
+</nav>
+<main>
+<article>
+<h1 id="tutorial">Your First Measurement</h1>
+<p>This tutorial records one optical trace and plots it. It assumes the SDK
+is installed and a detector is connected over USB.</p>
+
+<h2 id="connecting">Connecting to the rig</h2>
+<p>Autodetection scans USB and serial buses and builds a rig object with
+one attribute per instrument.</p>
+<pre>
+import photonlab
+
+rig = photonlab.Rig.autodetect()
+laser = rig.laser
+detector = rig.detector
+
+laser.set_wavelength(780.0)
+laser.set_power(120.0)
+laser.enable()
+</pre>
+<p>If autodetection finds nothing, set PHOTONLAB_LOG_LEVEL to DEBUG and
+rerun; the scan log names every port it probed.</p>
+
+<h2 id="acquiring">Acquiring a trace</h2>
+<p>Call detector.acquire to record a single trace from the detector. The
+duration is in seconds, and the returned trace carries its own time axis
+and metadata.</p>
+<pre>
+trace = detector.acquire(duration=0.5)
+print(trace.mean(), trace.std())
+print(trace.metadata["sample_rate"])
+</pre>
+<p>Traces are immutable. Pipeline stages return new trace objects, so a raw
+acquisition can always be re-processed later.</p>
+
+<h3>Plotting the Trace</h3>
+<p>Pass the trace samples to matplotlib to see the waveform. The time axis
+is exposed as trace.times, already in seconds.</p>
+<pre>
+import matplotlib.pyplot as plt
+
+plt.plot(trace.times, trace.samples)
+plt.xlabel("time (s)")
+plt.ylabel("signal (V)")
+plt.show()
+</pre>
+
+<h3 id="saving-results">Saving results</h3>
+<p>Use the writers in photonlab.io to persist a trace. The HDF5 format
+round-trips all metadata; CSV keeps only the samples and the time axis.</p>
+<pre>
+from photonlab.io import write_hdf5
+
+write_hdf5("runs/first-light.h5", trace)
+</pre>
+
+<h2 id="averaging-traces">Averaging traces</h2>
+<p>Single traces are noisy. The averaging stage records several traces and
+returns their mean together with the standard error, which is the number
+you should quote in a report. The theory chapter explains why the error
+shrinks with the square root of the count.</p>
+<pre>
+from photonlab.stages import Average
+
+averaged = Average(count=16)(detector)
+print(averaged.metadata["standard_error"])
+</pre>
+<p>Averaging respects the flicker corner of the detector: if the requested
+count would push individual traces below the corner frequency, the stage
+splits the acquisition into shorter traces automatically and notes the
+decision in the metadata.</p>
+
+<h2 id="replay-mode">Replay mode</h2>
+<p>Everything in this tutorial also runs without hardware. Set the offline
+variable, point the rig constructor at an archive, and every acquire call
+replays the recorded traces in order with their original metadata.</p>
+<pre>
+export PHOTONLAB_OFFLINE=1
+python tutorial.py --archive runs/first-light.h5
+</pre>
+<p>Replay is bit-exact: pipeline outputs computed offline match the ones
+computed live, which makes archives the ground truth for regression tests
+of analysis code.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<p>From here, the natural reading order follows the way most labs adopt
+the SDK in practice.</p>
+<ul>
+  <li>The configuration chapter, for profiles and per-instrument
+    overrides</li>
+  <li>The API reference, for the full Trace and Detector surface</li>
+  <li>The measurement theory chapter, before quoting uncertainties</li>
+  <li>The photonlab.io module reference, for archival storage details</li>
+</ul>
+</article>
+</main>
+<footer class="site-footer">
+  <p>© 2026 PhotonLab Instruments · <a href="/terms.html">Terms</a> ·
+    <a href="/privacy.html">Privacy</a></p>
+  <p>Built with DocForge 3 · <a href="/sitemap.html">Sitemap</a></p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Overview — PhotonLab SDK</title>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/index.html">PhotonLab SDK</a>
+  <nav class="top-nav">
+    <a href="/index.html">Docs Home</a>
+    <a href="/installation.html">Installation</a>
+    <a href="/api-reference.html">API Reference</a>
+    <a href="/tutorial.html">Tutorial</a>
+    <a href="/zh-guide.html">中文指南</a>
+    <a href="https://github.example/photonlab/photonlab">GitHub</a>
+  </nav>
+</header>
+<nav class="sidebar">
+  <ul>
+    <li><a href="/index.html">Overview</a></li>
+    <li><a href="/installation.html">Installation</a></li>
+    <li><a href="/configuration.html">Configuration</a></li>
+    <li><a href="/api-reference.html">API Reference</a></li>
+    <li><a href="/tutorial.html">Tutorial</a></li>
+    <li><a href="/theory.html">Measurement Theory</a></li>
+    <li><a href="/sphinx-api.html">photonlab.io</a></li>
+    <li><a href="/zh-guide.html">中文指南</a></li>
+  </ul>
+</nav>
+<main>
+<article>
+<h1 id="overview">PhotonLab SDK</h1>
+<p>PhotonLab is a Python toolkit for controlling laboratory photonics
+instruments and for processing the optical traces they produce. One
+asynchronous protocol drives lasers, detectors, and spectrometers, so a
+five-line script can run a complete measurement rig from a notebook.</p>
+
+<h2 id="what-is-photonlab">What is PhotonLab?</h2>
+<p>PhotonLab wraps vendor serial protocols behind one typed Python API.
+Instead of memorising SCPI command strings for every box on the bench, you
+call methods such as <code>laser.set_power(120.0)</code> and the SDK handles
+framing, checksums, retries, and unit conversion for you.</p>
+<p>The SDK is deliberately small: a device layer, an acquisition layer, and
+an I/O layer. Each layer can be used on its own, and none of them import a
+GUI framework, so PhotonLab runs headless on lab controllers.</p>
+
+<h2>Key Features</h2>
+<p>The highlights below are covered in depth by the rest of this manual.
+Every feature works offline against recorded traces, which makes it possible
+to develop analysis code away from the instrument bench.</p>
+
+<h3 id="instrument-control">Instrument Control</h3>
+<p>Devices are discovered automatically over USB and serial. A rig object
+exposes every connected instrument as an attribute, and all set-points are
+validated against the instrument's calibration table before transmission.</p>
+
+<h3 id="data-pipelines">Data Pipelines</h3>
+<p>Acquired traces flow through composable pipeline stages: averaging,
+baseline subtraction, and windowed Fourier transforms. Stages are plain
+Python callables, so custom processing drops in without subclassing.</p>
+
+<h2 id="supported-hardware">Supported Hardware</h2>
+<p>The current release ships drivers for the SpectraCore 400 and
+SpectraCore 700 spectrometers, the LumenDrive family of diode lasers, and
+the PicoSense PD-2 photodetector.</p>
+<ul>
+  <li>SpectraCore 400 — bench spectrometer, 200 to 1100 nm</li>
+  <li>SpectraCore 700 — cooled spectrometer, 190 to 1700 nm</li>
+  <li>LumenDrive L1 and L4 — single and four channel diode lasers</li>
+  <li>PicoSense PD-2 — amplified photodetector with USB streaming</li>
+</ul>
+<p>Vendor-neutral drivers can be added by implementing the two-method
+transport interface described in the API reference.</p>
+
+<h2 id="architecture">Architecture</h2>
+<p>PhotonLab is organised as three layers with strict downward dependencies.
+The device layer owns transports and instrument state, the acquisition layer
+schedules measurements, and the I/O layer persists results. Nothing in a
+lower layer imports from a higher one, which keeps replay mode honest: the
+acquisition layer genuinely cannot tell whether traces come from hardware or
+from an archive.</p>
+
+<h3 id="device-layer">The device layer</h3>
+<p>Every instrument driver is a small class that translates typed method
+calls into vendor frames. Drivers declare their capabilities in a static
+table, and the rig object refuses to construct a driver whose declared
+firmware range does not match the connected unit. This is why a firmware
+update never silently changes measurement semantics: the mismatch is an
+error at connect time, not a surprise at analysis time.</p>
+
+<h3 id="acquisition-layer">The acquisition layer</h3>
+<p>The acquisition layer turns a measurement request into a schedule of
+triggers, exposures, and readouts. It owns the averaging planner described
+in the theory chapter and is the only component allowed to sleep. All
+blocking waits carry timeouts inherited from the request, so a wedged
+instrument surfaces as a timeout error with the offending device named.</p>
+
+<h3 id="io-layer">The I/O layer</h3>
+<p>The I/O layer is documented in the photonlab.io module reference. It is
+deliberately boring: plain files, atomic renames, and no daemon processes.
+Archives written on one platform open unchanged on any other.</p>
+
+<h2 id="versioning">Versioning policy</h2>
+<p>PhotonLab follows semantic versioning. Driver protocol changes and
+archive format changes are always major version events. Minor releases may
+add drivers and pipeline stages but never remove or rename public symbols.
+Deprecations emit warnings for at least two minor releases before removal,
+and each warning names the release in which the removal will happen.</p>
+<p>The changelog is generated from the commit history and grouped by layer,
+so it is straightforward to see whether an upgrade can affect a running
+lab installation before rolling it out.</p>
+
+<h2 id="getting-help">Getting help</h2>
+<p>Questions and bug reports are welcome on the issue tracker. When
+reporting an instrument problem, attach the scan log produced with the log
+level set to DEBUG and mention the exact firmware version printed by the
+verification snippet in the installation chapter. Security reports go to
+the address listed in the repository security policy and are acknowledged
+within two business days.</p>
+</article>
+</main>
+<footer class="site-footer">
+  <p>© 2026 PhotonLab Instruments · <a href="/terms.html">Terms</a> ·
+    <a href="/privacy.html">Privacy</a></p>
+  <p>Built with DocForge 3 · <a href="/sitemap.html">Sitemap</a></p>
+</footer>
+</body>
+</html>

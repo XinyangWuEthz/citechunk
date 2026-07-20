@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "citechunk"
-version = "0.1.0"
+version = "0.2.0"
 description = "Turn hierarchical HTML into citation-ready chunks for RAG — standard library only."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -16,6 +16,8 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Typing :: Typed",
   "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
   "Topic :: Text Processing :: Markup :: HTML",
@@ -32,10 +34,27 @@ Issues = "https://github.com/XinyangWuEthz/citechunk/issues"
 citechunk = "citechunk.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.11"]
+langchain = ["langchain-core>=0.2"]
+llamaindex = ["llama-index-core>=0.11"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["citechunk"]
+
+# Pin the sdist contents explicitly so the artifact is reproducible and never
+# picks up stray untracked files from the build machine.
+[tool.hatch.build.targets.sdist]
+include = [
+  "citechunk/",
+  "tests/",
+  "benchmarks/",
+  "examples/",
+  "README.md",
+  "CHANGELOG.md",
+  "CONTRIBUTING.md",
+  "LICENSE",
+  "pyproject.toml",
+]
 
 [tool.ruff]
 line-length = 88
@@ -45,6 +64,21 @@ target-version = "py311"
 select = ["E", "F", "I", "UP", "B", "RUF"]
 # The '›' (U+203A) breadcrumb separator is intentional in citation strings.
 ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+check_untyped_defs = true
+
+# Optional adapter targets — imported lazily, never required at runtime.
+[[tool.mypy.overrides]]
+module = ["langchain_core.*", "llama_index.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

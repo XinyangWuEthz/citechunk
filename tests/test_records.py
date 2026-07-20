@@ -25,9 +25,15 @@ def test_record_core_shape():
         "parent_url",
         "tags",
         "content",
+        "embed_text",
     }
     assert record["breadcrumbs"] == ["Docs", "P", "Title"]
     assert record["tags"] == ["docs", "title"]
+
+
+def test_record_embed_text_is_citation_then_content():
+    record = chunk_to_record(CHUNK)
+    assert record["embed_text"] == "Docs › P › Title (e.com)\n\nbody text"
 
 
 def test_record_merges_metadata():
@@ -37,3 +43,8 @@ def test_record_merges_metadata():
     assert record["source_type"] == "external_reference"
     assert record["authority_tier"] == 4
     assert record["id"] == "a"
+
+
+def test_metadata_can_override_embed_text():
+    record = chunk_to_record(CHUNK, {"embed_text": "custom"})
+    assert record["embed_text"] == "custom"

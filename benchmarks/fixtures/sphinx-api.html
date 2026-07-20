@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>photonlab.io — PhotonLab SDK</title>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/index.html">PhotonLab SDK</a>
+  <nav class="top-nav">
+    <a href="/index.html">Docs Home</a>
+    <a href="/installation.html">Installation</a>
+    <a href="/api-reference.html">API Reference</a>
+    <a href="/tutorial.html">Tutorial</a>
+    <a href="/zh-guide.html">中文指南</a>
+    <a href="https://github.example/photonlab/photonlab">GitHub</a>
+  </nav>
+</header>
+<nav class="sidebar">
+  <ul>
+    <li><a href="/index.html">Overview</a></li>
+    <li><a href="/installation.html">Installation</a></li>
+    <li><a href="/configuration.html">Configuration</a></li>
+    <li><a href="/api-reference.html">API Reference</a></li>
+    <li><a href="/tutorial.html">Tutorial</a></li>
+    <li><a href="/theory.html">Measurement Theory</a></li>
+    <li><a href="/sphinx-api.html">photonlab.io</a></li>
+    <li><a href="/zh-guide.html">中文指南</a></li>
+  </ul>
+</nav>
+<main>
+<section id="module-photonlab-io"><h1>photonlab.io</h1>
+<p>The photonlab.io module reads and writes measurement traces. It is the
+only part of the SDK that touches the filesystem, and it never talks to
+hardware, so it works in offline replay mode too.</p>
+
+<section id="readers"><h2>Readers</h2>
+<p>Readers return trace objects identical to those produced by a live
+acquisition, including the metadata mapping and the time axis.</p>
+
+<section id="hdf5-reader"><h3>The HDF5 reader</h3>
+<p>read_hdf5 loads a trace archive produced by the HDF5 writer and restores
+every attribute, including calibration snapshots. Archives are opened
+read-only and memory-mapped, so gigabyte files open instantly.</p>
+<pre>
+from photonlab.io import read_hdf5
+
+trace = read_hdf5("runs/2026-07-04.h5")
+print(trace.metadata["operator"])
+</pre>
+</section>
+
+<section id="csv-reader"><h3>The CSV reader</h3>
+<p>read_csv accepts two-column files of time and signal. Metadata that CSV
+cannot carry is filled with documented defaults, and a warning is logged so
+silent metadata loss cannot go unnoticed.</p>
+</section>
+</section>
+
+<section id="writers"><h2>Writers</h2>
+<p>write_results streams measurement results to disk as they arrive, one
+group per trace, so a crash never loses more than the trace in flight. The
+target format is chosen by file extension.</p>
+<pre>
+from photonlab.io import write_results
+
+with write_results("runs/tonight.h5") as sink:
+    detector.stream(sink.append)
+</pre>
+
+<section id="atomic-writes"><h3>Atomic writes</h3>
+<p>Writers create a temporary file next to the target and rename it into
+place on close, so readers polling the directory never observe a partially
+written archive.</p>
+</section>
+
+<section id="hdf5-writer"><h3>The HDF5 writer</h3>
+<p>write_hdf5 stores one trace per call and is the simple counterpart of
+the streaming sink. It freezes the calibration snapshot of every
+instrument that contributed to the trace, so archives remain
+interpretable years later even after the rig has been recalibrated.</p>
+<pre>
+from photonlab.io import write_hdf5 as save
+
+save("runs/alignment-check.h5", trace)
+</pre>
+</section>
+
+<section id="csv-writer"><h3>The CSV writer</h3>
+<p>write_csv emits the time axis and the samples with a one-line header.
+Precision is configurable and defaults to nine significant digits, which
+round-trips a float32 sample exactly; metadata is dropped with a logged
+warning, mirroring the CSV reader.</p>
+</section>
+</section>
+
+<section id="archive-format"><h2>Archive format</h2>
+<p>An archive is an ordinary HDF5 file with one group per trace, named by
+a zero-padded sequence number. Each group holds two datasets, times and
+samples, plus the metadata mapping stored as attributes. The layout is
+documented here so that non-Python tools can read archives directly.</p>
+<p>Format changes are major version events, and the reader accepts every
+format version back to the first release. A version attribute at the file
+root records the writer version; readers use it to select the migration
+path, and writers always produce the newest format.</p>
+
+<section id="compression"><h3>Compression</h3>
+<p>Sample datasets are chunked and compressed with the shuffle filter
+followed by gzip level four, which halves file size on typical detector
+noise without measurable read slowdown under memory mapping. Compression
+settings live in the output table of the config file, and turning them
+off is supported for controllers whose CPUs are the bottleneck.</p>
+</section>
+</section>
+</section>
+</main>
+<footer class="site-footer">
+  <p>© 2026 PhotonLab Instruments · <a href="/terms.html">Terms</a> ·
+    <a href="/privacy.html">Privacy</a></p>
+  <p>Built with DocForge 3 · <a href="/sitemap.html">Sitemap</a></p>
+</footer>
+</body>
+</html>
