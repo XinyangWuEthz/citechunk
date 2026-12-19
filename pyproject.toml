@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "citechunk"
-version = "0.2.0"
+version = "0.2.1"
 description = "Turn hierarchical HTML into citation-ready chunks for RAG — standard library only."
 readme = "README.md"
 requires-python = ">=3.11"

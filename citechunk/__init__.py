@@ -46,7 +46,7 @@ from .records import chunk_to_record
 from .sections import HtmlSection, extract_sections
 from .sources import Source, load_sources
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = [
     "DEFAULT_MAX_CHUNK_CHARS",
