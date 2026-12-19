@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/XinyangWuEthz/citechunk/actions/workflows/ci.yml/badge.svg)](https://github.com/XinyangWuEthz/citechunk/actions/workflows/ci.yml)
 [![PyPI version](https://img.shields.io/pypi/v/citechunk.svg)](https://pypi.org/project/citechunk/)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
+[![Python versions](https://img.shields.io/pypi/pyversions/citechunk.svg)](https://pypi.org/project/citechunk/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 **Turn hierarchical HTML (and Markdown) into citation-ready chunks for retrieval-augmented generation (RAG).**
@@ -31,15 +31,21 @@ anchors instead of page numbers.
   respect, retries with backoff, per-request delay, and a local HTML cache for incremental
   re-ingestion. Markdown ingestion, JSON and JSONL output, and LangChain/LlamaIndex adapters.
 
-Python 3.11+.
-
 ## Install
 
+`citechunk` is on [PyPI](https://pypi.org/project/citechunk/) and needs Python 3.11 or newer.
+
 ```bash
-pip install citechunk                 # from PyPI (once published)
+pip install citechunk                 # core: zero runtime dependencies
 pip install 'citechunk[langchain]'    # + LangChain adapter deps
 pip install 'citechunk[llamaindex]'   # + LlamaIndex adapter deps
-# or, from a clone:
+```
+
+With [uv](https://docs.astral.sh/uv/): `uv add citechunk` (or `uv pip install citechunk`).
+
+From a clone, for development:
+
+```bash
 pip install -e ".[dev]"
 ```
 
